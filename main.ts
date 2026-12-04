@@ -1,3 +1,9 @@
+// KESTREL DEEP: Expedition of the Veyl System — hand-in for make.fun's
+// "best space exploration game" bounty. This program does two jobs and nothing
+// else: it copies the finished static game (game/) and its screenshots into the
+// output directory, then asks the vendored make.fun library to write the
+// dossier.json summary the judge reads. No network, no build step, no code
+// runs at grading time beyond this copy.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -23,6 +29,14 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
+
+// KESTREL DEEP guard: a hand-in without screenshots has no cover image, so refuse
+// early with a plain message instead of handing in a coverless entry.
+const shotsDir = join(here, 'screenshots');
+if (!existsSync(shotsDir) || readdirSync(shotsDir).length === 0) {
+  throw new Error('kestrel-deep: screenshots/ is missing or empty — add at least one PNG or JPEG before handing in');
+}
+
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
@@ -43,6 +57,12 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  // KESTREL DEEP receipt: one line on stdout so a local run shows what actually
+  // landed in the output directory (top-level game entries, screenshots, dossier bytes).
+  const gameEntries = readdirSync(join(out, 'game')).length;
+  const shotCount = readdirSync(join(out, 'screenshots')).length;
+  const dossierBytes = lstatSync(join(out, 'dossier.json')).size;
+  console.log(`kestrel-deep: handed in ${gameEntries} game entries, ${shotCount} screenshots, dossier ${dossierBytes} bytes -> ${out}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
